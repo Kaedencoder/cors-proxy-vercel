@@ -5,18 +5,22 @@ export default async function handler(req, res) {
         const targetUrl = req.query.url;
 
         if (!targetUrl || !targetUrl.startsWith("http")) {
-            return res.status(400).json({ error: "Invalid or missing URL parameter" });
+            res.status(400).send("Invalid or missing URL parameter");
+            return;
         }
 
         const response = await fetch(targetUrl);
-        const buffer = await response.arrayBuffer();
 
-        // Add CORS headers
+        // Set headers for proper image streaming
         res.setHeader("Access-Control-Allow-Origin", "*");
-        res.setHeader("Content-Type", response.headers.get("content-type") || "application/octet-stream");
+        res.setHeader("Content-Type", response.headers.get("content-type") || "image/png");
+        res.setHeader("Cache-Control", "no-store");
 
-        res.status(200).send(Buffer.from(buffer));
+        // Stream the image data directly
+        response.body.pipe(res);
+
     } catch (err) {
-        res.status(500).json({ error: "Proxy Error: " + err.message });
+        console.error("Proxy Error:", err);
+        res.status(500).send("Proxy Error: " + err.message);
     }
 }
